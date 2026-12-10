@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -21,6 +22,8 @@ const umamiHost = process.env.NEXT_PUBLIC_UMAMI_HOST ?? "https://analytics.dylan
 const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID ?? "";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "/" },
   title: "Hedge Anything - Expense Hedging Companion",
   description: "Calculate Polymarket hedging positions for everyday expense volatility. Advanced Monte Carlo simulations and risk-optimized hedge ratios for sophisticated risk management.",
   keywords: ["hedging", "polymarket", "expense management", "risk management", "prediction markets", "monte carlo", "financial tools"],
