@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { SimulationResults } from '@/hooks/useSimulation';
 
@@ -13,6 +13,14 @@ const CartesianGrid = dynamic(() => import('recharts').then((mod) => mod.Cartesi
 const Tooltip = dynamic(() => import('recharts').then((mod) => mod.Tooltip), { ssr: false });
 const ResponsiveContainer = dynamic(() => import('recharts').then((mod) => mod.ResponsiveContainer), { ssr: false });
 
+// True in the browser, false while the static export renders and while the page hydrates,
+// so the chart's box holds its size until Recharts can draw. React's store hook says this
+// without a state update in an effect (react-hooks/set-state-in-effect).
+const subscribeToNothing = () => () => {};
+function useIsClient(): boolean {
+  return useSyncExternalStore(subscribeToNothing, () => true, () => false);
+}
+
 interface ResultsProps {
   results: SimulationResults;
   marketId?: string;
@@ -20,15 +28,8 @@ interface ResultsProps {
 }
 
 export function Results({ results, marketId, hedgeMode = 'expense' }: ResultsProps) {
-  const [isClient, setIsClient] = useState(false);
+  const isClient = useIsClient();
   const { hedging, hedgedStats, unhedgedStats, comparison, histogram } = results;
-
-  useEffect(() => {
-    // New in eslint-plugin-react-hooks 7 (eslint-config-next 16). Kept as is in the
-    // dependency upgrade so rendering does not change; revisit separately.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsClient(true);
-  }, []);
 
   const formatCurrency = (amount: number): string => {
     return new Intl.NumberFormat('en-US', {

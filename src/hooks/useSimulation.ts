@@ -1,5 +1,10 @@
 import { useMemo } from 'react';
-import { calculateHedging, runComparisonSimulation, calculateEmotionalHedging } from '@/lib/hedging';
+import {
+  calculateHedging,
+  runComparisonSimulation,
+  calculateEmotionalHedging,
+  simulateEmotionalOutcomes,
+} from '@/lib/hedging';
 import { calculateStats, SimulationStats } from '@/lib/stats';
 
 export interface SimulationResults {
@@ -129,27 +134,10 @@ export function useSimulation(
       // Emotional hedging - single event simulation
       const emotionalHedging = calculateEmotionalHedging(baselineExpense, adverseExpense, hedgeRatio, yesPrice, feeRate);
       
-      // For emotional hedging, simulate binary outcomes (team wins/loses)
+      // For emotional hedging, simulate binary outcomes (team wins/loses), sampled in the
+      // library like the expense simulation (yesPrice = probability the team loses)
       const numSimulations = 5000;
-      const hedged: number[] = [];
-      const unhedged: number[] = [];
-      
-      for (let i = 0; i < numSimulations; i++) {
-        // New in eslint-plugin-react-hooks 7 (eslint-config-next 16). The simulation is
-        // random by design and memoized on its inputs; kept as is in the dependency upgrade.
-        // eslint-disable-next-line react-hooks/purity
-        const teamLoses = Math.random() < yesPrice; // yesPrice = probability team loses
-        
-        if (teamLoses) {
-          // Team loses = YES wins = consolation payout
-          hedged.push(emotionalHedging.outcomeIfTeamLoses);
-          unhedged.push(emotionalHedging.unhedgedOutcomeIfTeamLoses);
-        } else {
-          // Team wins = NO wins = just lost premium
-          hedged.push(emotionalHedging.outcomeIfTeamWins);
-          unhedged.push(emotionalHedging.unhedgedOutcomeIfTeamWins);
-        }
-      }
+      const { hedged, unhedged } = simulateEmotionalOutcomes(emotionalHedging, yesPrice, numSimulations);
 
       // Calculate statistics
       const hedgedStats = calculateStats(hedged);

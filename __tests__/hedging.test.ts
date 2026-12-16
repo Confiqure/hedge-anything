@@ -1,5 +1,12 @@
-import { describe, it, expect } from 'vitest';
-import { calculateHedging, runMonteCarloSimulation, runComparisonSimulation, findOptimalHedgeRatio } from '../src/lib/hedging';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import {
+  calculateHedging,
+  runMonteCarloSimulation,
+  runComparisonSimulation,
+  findOptimalHedgeRatio,
+  calculateEmotionalHedging,
+  simulateEmotionalOutcomes,
+} from '../src/lib/hedging';
 import { calculateStats } from '../src/lib/stats';
 
 describe('Hedging calculations', () => {
@@ -260,5 +267,36 @@ describe('Hedging calculations', () => {
     expect(identicalStats.median).toBe(-100);
     expect(identicalStats.worstCase10).toBe(-100);
     expect(identicalStats.probabilityPositive).toBe(0);
+  });
+});
+
+describe('simulateEmotionalOutcomes', () => {
+  const hedging = calculateEmotionalHedging(100, 50, 0.5, 0.4, 0.01);
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('pays the consolation when the team loses and only the premium when it wins', () => {
+    const draws = [0.1, 0.9, 0.39, 0.4];
+    vi.spyOn(Math, 'random').mockImplementation(() => draws.shift() ?? 0);
+    const { hedged, unhedged } = simulateEmotionalOutcomes(hedging, 0.4, 4);
+    expect(hedged).toEqual([
+      hedging.outcomeIfTeamLoses,
+      hedging.outcomeIfTeamWins,
+      hedging.outcomeIfTeamLoses,
+      hedging.outcomeIfTeamWins,
+    ]);
+    expect(unhedged).toEqual([
+      hedging.unhedgedOutcomeIfTeamLoses,
+      hedging.unhedgedOutcomeIfTeamWins,
+      hedging.unhedgedOutcomeIfTeamLoses,
+      hedging.unhedgedOutcomeIfTeamWins,
+    ]);
+  });
+
+  it('runs the number of trials asked for, all one way at the extremes', () => {
+    expect(simulateEmotionalOutcomes(hedging, 1, 50).hedged).toEqual(Array(50).fill(hedging.outcomeIfTeamLoses));
+    expect(simulateEmotionalOutcomes(hedging, 0, 50).hedged).toEqual(Array(50).fill(hedging.outcomeIfTeamWins));
   });
 });

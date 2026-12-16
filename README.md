@@ -62,7 +62,7 @@ npm run build
 
 ## Technology Stack
 
-- **Next.js 15** with TypeScript and App Router
+- **Next.js 16** with TypeScript and App Router
 - **Tailwind CSS** for styling
 - **Recharts** for visualizations
 - **React Hook Form** with Zod validation

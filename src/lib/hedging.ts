@@ -342,6 +342,32 @@ export function calculateEmotionalHedging(
  * Find optimal hedge ratio for emotional hedging
  * Focuses on maximizing emotional protection while minimizing cost
  */
+/**
+ * Sample an emotional hedge's outcomes: in each trial the team loses with
+ * `teamLossProbability` (the YES price), which pays the consolation, and otherwise wins.
+ * The one place this sampling lives, for the results and the hedge-ratio search alike.
+ */
+export function simulateEmotionalOutcomes(
+  hedging: EmotionalHedgingCalculation,
+  teamLossProbability: number,
+  numSimulations: number
+): { hedged: number[]; unhedged: number[] } {
+  const hedged: number[] = [];
+  const unhedged: number[] = [];
+  for (let i = 0; i < numSimulations; i++) {
+    if (Math.random() < teamLossProbability) {
+      // Team loses = YES wins = consolation payout
+      hedged.push(hedging.outcomeIfTeamLoses);
+      unhedged.push(hedging.unhedgedOutcomeIfTeamLoses);
+    } else {
+      // Team wins = NO wins = just lost premium
+      hedged.push(hedging.outcomeIfTeamWins);
+      unhedged.push(hedging.unhedgedOutcomeIfTeamWins);
+    }
+  }
+  return { hedged, unhedged };
+}
+
 export function findOptimalEmotionalHedgeRatio(
   ticketCost: number,
   desiredConsolation: number,
@@ -375,20 +401,11 @@ export function findOptimalEmotionalHedgeRatio(
     
     // Simulate outcomes
     const numSims = 1000;
-    const hedgedOutcomes: number[] = [];
-    const unhedgedOutcomes: number[] = [];
-    
-    for (let i = 0; i < numSims; i++) {
-      const teamLoses = Math.random() < teamLossProbability;
-      
-      if (teamLoses) {
-        hedgedOutcomes.push(hedging.outcomeIfTeamLoses);
-        unhedgedOutcomes.push(hedging.unhedgedOutcomeIfTeamLoses);
-      } else {
-        hedgedOutcomes.push(hedging.outcomeIfTeamWins);
-        unhedgedOutcomes.push(hedging.unhedgedOutcomeIfTeamWins);
-      }
-    }
+    const { hedged: hedgedOutcomes, unhedged: unhedgedOutcomes } = simulateEmotionalOutcomes(
+      hedging,
+      teamLossProbability,
+      numSims
+    );
     
     const hedgedStats = calculateStats(hedgedOutcomes);
     const unhedgedStats = calculateStats(unhedgedOutcomes);
