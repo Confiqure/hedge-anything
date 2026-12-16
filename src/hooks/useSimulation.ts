@@ -135,6 +135,9 @@ export function useSimulation(
       const unhedged: number[] = [];
       
       for (let i = 0; i < numSimulations; i++) {
+        // New in eslint-plugin-react-hooks 7 (eslint-config-next 16). The simulation is
+        // random by design and memoized on its inputs; kept as is in the dependency upgrade.
+        // eslint-disable-next-line react-hooks/purity
         const teamLoses = Math.random() < yesPrice; // yesPrice = probability team loses
         
         if (teamLoses) {

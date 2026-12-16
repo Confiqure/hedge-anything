@@ -24,6 +24,9 @@ export function Results({ results, marketId, hedgeMode = 'expense' }: ResultsPro
   const { hedging, hedgedStats, unhedgedStats, comparison, histogram } = results;
 
   useEffect(() => {
+    // New in eslint-plugin-react-hooks 7 (eslint-config-next 16). Kept as is in the
+    // dependency upgrade so rendering does not change; revisit separately.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsClient(true);
   }, []);
 
